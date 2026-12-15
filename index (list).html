@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Asks search engines not to list this page -->
+  <meta name="robots" content="noindex, nofollow">
+  <title>Connection test</title>
+  <style>
+    body { font-family: system-ui, Segoe UI, sans-serif; max-width: 640px; margin: 20px auto; padding: 0 12px; }
+    input, button { font: inherit; padding: 8px 10px; margin: 4px 4px 4px 0; }
+    input { width: 100%; max-width: 320px; box-sizing: border-box; }
+    pre { background: #f3f4f6; padding: 10px; border-radius: 8px; white-space: pre-wrap; word-break: break-word; min-height: 80px; }
+    .note { color: #6b7280; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h2>Connection test</h2>
+  <p class="note">Temporary page to check that this site can talk to the backend.</p>
+
+  <label for="pw">Password</label><br>
+  <input id="pw" type="password" autocomplete="off"><br>
+  <label><input id="keep" type="checkbox" style="width:auto"> Keep me logged in</label><br>
+
+  <button type="button" id="btnLogin">1. Log in</button>
+  <button type="button" id="btnList">2. Load Active items</button>
+  <button type="button" id="btnOut">3. Log out</button>
+
+  <h3>Reply from the backend</h3>
+  <pre id="out">Nothing yet.</pre>
+
+  <script>
+    // ============================================================
+    // PASTE YOUR WEB APP URL BETWEEN THE QUOTES BELOW (ends in /exec)
+    // ============================================================
+    var WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbz9jKA8UZcybVCPef3YkHRTPLW-2d4KWIpDnBS6kIZPUfY9660grf_sfotbZqsFvzir/exec';
+
+    // The login token is kept only in memory on this page.
+    // Refreshing the page forgets it, which is fine for a test.
+    var token = '';
+
+    var out = document.getElementById('out');
+
+    // Sends one request to the backend and shows the reply.
+    // Sent as plain text so the browser does not need extra permission checks.
+    function send(payload) {
+      if (WEB_APP_URL.indexOf('https://script.google.com/') !== 0) {
+        out.textContent = 'Please paste your Web app URL into the file first (it should start with https://script.google.com/).';
+        return;
+      }
+      out.textContent = 'Sending...';
+      fetch(WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      })
+        .then(function (res) { return res.text(); })
+        .then(function (text) {
+          var data;
+          try { data = JSON.parse(text); }
+          catch (e) { out.textContent = 'The reply was not in the expected format:\n' + text.slice(0, 500); return; }
+          if (data.token) {                       // remember the token, but do not show all of it
+            token = data.token;
+            data.token = data.token.slice(0, 6) + '... (hidden)';
+          }
+          // textContent shows everything as plain text, never as HTML
+          out.textContent = JSON.stringify(data, null, 2);
+        })
+        .catch(function (err) {
+          out.textContent = 'The browser could not reach the backend.\n' + err;
+        });
+    }
+
+    document.getElementById('btnLogin').addEventListener('click', function () {
+      send({ action: 'login', password: document.getElementById('pw').value, keep: document.getElementById('keep').checked });
+    });
+    document.getElementById('btnList').addEventListener('click', function () {
+      send({ action: 'list', token: token, status: 'Active' });
+    });
+    document.getElementById('btnOut').addEventListener('click', function () {
+      send({ action: 'logout', token: token });
+      token = '';
+    });
+  </script>
+</body>
+</html>
