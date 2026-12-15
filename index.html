@@ -1,86 +1,743 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <!-- Asks search engines not to list this page -->
-  <meta name="robots" content="noindex, nofollow">
-  <title>Connection test</title>
-  <style>
-    body { font-family: system-ui, Segoe UI, sans-serif; max-width: 640px; margin: 20px auto; padding: 0 12px; }
-    input, button { font: inherit; padding: 8px 10px; margin: 4px 4px 4px 0; }
-    input { width: 100%; max-width: 320px; box-sizing: border-box; }
-    pre { background: #f3f4f6; padding: 10px; border-radius: 8px; white-space: pre-wrap; word-break: break-word; min-height: 80px; }
-    .note { color: #6b7280; font-size: 13px; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Asks search engines not to list this site (this is not a security measure) -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>To-Do List</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+/* ===== COLOURS (light and dark) ===== */
+:root{--bg:#fff;--fg:#1f2937;--mut:#6b7280;--bd:#d1d5db;--card:#f3f4f6;--pri:#2563eb;--pt:#fff;
+--over:#fee2e2;--overb:#dc2626;--today:#ffedd5;--todayb:#ea580c;--soon:#fef9c3;--soonb:#ca8a04}
+@media (prefers-color-scheme:dark){:root{--bg:#111827;--fg:#f3f4f6;--mut:#9ca3af;--bd:#374151;--card:#1f2937;--pri:#60a5fa;--pt:#111827;
+--over:#4c0f0f;--overb:#f87171;--today:#4a1d08;--todayb:#fb923c;--soon:#463408;--soonb:#facc15}}
+
+/* ===== GENERAL ===== */
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,system-ui,sans-serif;color:var(--fg);background:var(--bg);font-size:14px}
+.app{max-width:1500px;margin:0 auto;padding:10px}
+button,input,select,textarea{font:inherit;color:inherit}
+.mut{color:var(--mut);font-size:12px}
+.hid{display:none!important}
+.sp{flex:1}
+.top{display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:16px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.bar{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:8px}
+.bar .f{min-width:150px}
+.btn{border:1px solid var(--bd);background:var(--card);border-radius:8px;padding:6px 10px;cursor:pointer}
+.btn:hover{border-color:var(--pri)}
+.btn:disabled{opacity:.6;cursor:default}
+.btn.sm{padding:3px 8px;font-size:12px;margin:2px 4px 2px 0}
+.btn.on,.btn.pri{background:var(--pri);color:var(--pt);border-color:var(--pri)}
+.btn.bad{border-color:var(--overb)}
+.btn.ok{border-color:#16a34a}
+.btn:focus-visible,.lnk:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.lnk{background:none;border:none;padding:0;cursor:pointer;font-weight:600;text-align:left;text-decoration:underline;color:var(--pri)}
+input,select,textarea{width:100%;border:1px solid var(--bd);border-radius:8px;padding:6px 8px;background:var(--bg)}
+textarea{resize:vertical;min-height:60px}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:2px}
+.chk{display:flex;gap:8px;align-items:center;margin:10px 0}
+.chk input{width:auto}
+.chk label{margin:0;font-size:14px;color:var(--fg)}
+.cnt{font-size:11px;color:var(--mut);text-align:right;margin-top:2px}
+.cnt.near{color:var(--overb);font-weight:700}
+.panel{border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:8px;background:var(--card)}
+.banner{border:1px solid var(--overb);background:var(--over);border-radius:8px;padding:8px 10px;margin-bottom:8px;line-height:1.5}
+.err{color:var(--overb);font-weight:600}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-bottom:8px}
+#login{max-width:380px;margin:30px auto}
+
+/* ===== TABLE (computer) AND CARDS (phone) ===== */
+.tw{overflow-x:auto}
+.t{border-collapse:collapse;width:100%;min-width:1050px}
+.t th,.t td{border-bottom:1px solid var(--bd);padding:6px 8px;text-align:left;vertical-align:top}
+.t th{font-size:12px;color:var(--mut);white-space:nowrap}
+.t td.pre{white-space:pre-wrap;word-break:break-word}
+.t tr.gh td{font-weight:700;background:var(--card);border-top:2px solid var(--bd)}
+.t tr.r-over td{background:var(--over)}
+.t tr.r-today td{background:var(--today)}
+.t tr.r-soon td{background:var(--soon)}
+.cards{display:none}
+.gh2{font-weight:700;margin:10px 0 4px;padding:4px 8px;background:var(--card);border-radius:8px}
+.card{border:1px solid var(--bd);border-left:6px solid var(--bd);border-radius:10px;padding:8px 10px;margin:6px 0;background:var(--bg)}
+.card.r-over{background:var(--over);border-left-color:var(--overb)}
+.card.r-today{background:var(--today);border-left-color:var(--todayb)}
+.card.r-soon{background:var(--soon);border-left-color:var(--soonb)}
+.card .ln{margin:2px 0;font-size:13px;white-space:pre-wrap;word-break:break-word}
+@media (max-width:760px){.tw{display:none}.cards{display:block}.app{padding:8px}}
+.lbl{font-size:12px;font-weight:700}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--bd)}
+.p-Urgent{background:#dc2626;color:#fff;border-color:#dc2626}
+.p-High{background:#f97316;color:#111;border-color:#f97316}
+.p-Mid{background:#3b82f6;color:#fff;border-color:#3b82f6}
+.p-Low{background:#22c55e;color:#111;border-color:#22c55e}
+.p-NA{background:transparent;color:var(--mut)}
+.chip{display:inline-block;padding:1px 8px;border-radius:6px;font-size:12px;margin-right:6px;border-left:5px solid}
+.lg{margin-top:8px}
+
+/* ===== LOGIN BOX THAT APPEARS OVER THE PAGE ===== */
+.ovl{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:70px 10px 10px;z-index:10;overflow:auto}
+.dlg{background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:14px;max-width:360px;width:100%}
+</style>
 </head>
 <body>
-  <h2>Connection test</h2>
-  <p class="note">Temporary page to check that this site can talk to the backend.</p>
+<noscript>This site needs JavaScript to work.</noscript>
+<div class="app">
 
-  <label for="pw">Password</label><br>
-  <input id="pw" type="password" autocomplete="off"><br>
-  <label><input id="keep" type="checkbox" style="width:auto"> Keep me logged in</label><br>
+  <div class="top"><span id="logo"></span><strong>To-Do List</strong></div>
 
-  <button type="button" id="btnLogin">1. Log in</button>
-  <button type="button" id="btnList">2. Load Active items</button>
-  <button type="button" id="btnOut">3. Log out</button>
+  <!-- ===== LOGIN SCREEN ===== -->
+  <form id="login" class="panel hid" autocomplete="off">
+    <h3 style="margin:0 0 8px">Login</h3>
+    <div id="loginNote" class="banner hid" role="alert"></div>
+    <label for="pw">Password</label>
+    <input id="pw" type="password" autocomplete="current-password">
+    <div class="chk"><input id="keep" type="checkbox"><label for="keep">Keep me logged in</label></div>
+    <p class="mut">Ticked: you stay logged in for 30 days from login. Unticked: you are logged out 5 hours after login, and on computers also when the browser is closed. Then the password is asked for again.</p>
+    <div id="loginErr" class="err" role="alert"></div>
+    <button type="submit" class="btn pri" id="loginBtn">Log in</button>
+  </form>
 
-  <h3>Reply from the backend</h3>
-  <pre id="out">Nothing yet.</pre>
+  <!-- ===== MAIN SCREEN ===== -->
+  <div id="main" class="hid">
+    <div class="tabs">
+      <button type="button" class="btn" id="tA" data-a="tab" data-tab="A">Active</button>
+      <button type="button" class="btn" id="tC" data-a="tab" data-tab="C">Completed</button>
+      <button type="button" class="btn" id="tD" data-a="tab" data-tab="D">Deleted</button>
+      <span class="sp"></span>
+      <span id="sess" class="mut"></span>
+      <button type="button" class="btn" data-a="logout">Log out</button>
+    </div>
 
-  <script>
-    // ============================================================
-    // PASTE YOUR WEB APP URL BETWEEN THE QUOTES BELOW (ends in /exec)
-    // ============================================================
-    var WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbz9jKA8UZcybVCPef3YkHRTPLW-2d4KWIpDnBS6kIZPUfY9660grf_sfotbZqsFvzir/exec';
+    <div class="bar">
+      <div class="f"><label for="sort">Sort by</label>
+        <select id="sort">
+          <option value="cat">Category</option>
+          <option value="pri">Priority</option>
+          <option value="dl">Deadline</option>
+          <option value="upd">Last changed</option>
+        </select></div>
+      <button type="button" class="btn" data-a="refresh">Refresh</button>
+      <button type="button" class="btn pri" data-a="add">+ Add item</button>
+      <span id="today" class="mut"></span>
+      <span id="msg" class="mut" aria-live="polite"></span>
+    </div>
 
-    // The login token is kept only in memory on this page.
-    // Refreshing the page forgets it, which is fine for a test.
-    var token = '';
+    <div id="banner" class="banner hid" role="alert"></div>
 
-    var out = document.getElementById('out');
+    <!-- Add / edit form -->
+    <div id="form" class="panel hid">
+      <strong id="formTitle">Add item</strong>
+      <div id="formBanner" class="banner hid" role="alert" style="margin-top:8px"></div>
+      <div class="fg" style="margin-top:8px">
+        <div><label for="fCat">Category</label><input id="fCat" maxlength="60" list="cats" placeholder="Blank = Undefined" autocomplete="off"><datalist id="cats"></datalist><div class="cnt" id="cCat"></div></div>
+        <div><label for="fTitle">Title (required)</label><input id="fTitle" maxlength="150" autocomplete="off"><div class="cnt" id="cTitle"></div></div>
+        <div><label for="fTask">Task</label><textarea id="fTask" maxlength="500" rows="3"></textarea><div class="cnt" id="cTask"></div></div>
+        <div><label for="fPri">Priority</label><select id="fPri"><option>NA</option><option>Low</option><option>Mid</option><option>High</option><option>Urgent</option></select></div>
+        <div><label for="fPend">Pending on (who)</label><input id="fPend" maxlength="35" autocomplete="off"><div class="cnt" id="cPend"></div></div>
+        <div><label for="fDl">Deadline</label><input id="fDl" type="date"></div>
+        <div><label for="fOut">Outcome</label><textarea id="fOut" maxlength="500" rows="3"></textarea><div class="cnt" id="cOut"></div></div>
+      </div>
+      <button type="button" class="btn pri" id="saveBtn" data-a="save">Save</button>
+      <button type="button" class="btn" data-a="cancel">Cancel</button>
+    </div>
 
-    // Sends one request to the backend and shows the reply.
-    // Sent as plain text so the browser does not need extra permission checks.
-    function send(payload) {
-      if (WEB_APP_URL.indexOf('https://script.google.com/') !== 0) {
-        out.textContent = 'Please paste your Web app URL into the file first (it should start with https://script.google.com/).';
+    <div id="list"></div>
+
+    <div class="lg mut">Colours (Active tab only):
+      <span class="chip" style="background:var(--over);border-color:var(--overb)">Overdue</span>
+      <span class="chip" style="background:var(--today);border-color:var(--todayb)">Due today</span>
+      <span class="chip" style="background:var(--soon);border-color:var(--soonb)">Due in 1 to 3 days</span>
+    </div>
+  </div>
+
+  <!-- ===== LOGIN BOX THAT APPEARS OVER THE OPEN PAGE WHEN A LOGIN EXPIRES ===== -->
+  <div id="ovl" class="ovl hid">
+    <form class="dlg" id="ovlForm" role="dialog" aria-modal="true" aria-labelledby="ovlT" autocomplete="off">
+      <h3 id="ovlT" style="margin:0 0 8px">Login again</h3>
+      <div id="ovlMsg" class="banner" role="alert"></div>
+      <label for="pw2">Password</label>
+      <input id="pw2" type="password" autocomplete="current-password">
+      <div class="chk"><input id="keep2" type="checkbox"><label for="keep2">Keep me logged in</label></div>
+      <div id="ovlErr" class="err" role="alert"></div>
+      <button type="submit" class="btn pri" id="ovlBtn">Log in</button>
+      <p class="mut">Anything you were typing stays on the page behind this box.</p>
+    </form>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ==============================================================
+  // SECTION 1: SETTINGS
+  // >>> PASTE YOUR WEB APP URL BETWEEN THE QUOTES (it ends in /exec) <<<
+  // ==============================================================
+  var WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbz9jKA8UZcybVCPef3YkHRTPLW-2d4KWIpDnBS6kIZPUfY9660grf_sfotbZqsFvzir/exec';
+
+  var TZ = 'Asia/Singapore';                                   // all dates are worked out in Singapore time
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  var PRI = ['Urgent','High','Mid','Low','NA'];                // order used for "highest priority first"
+  var NAMES = { A: 'Active', C: 'Completed', D: 'Deleted' };   // tab letter -> status name used by the backend
+  var MAXS = { fCat: 60, fTitle: 150, fTask: 500, fPend: 35, fOut: 500 };   // same limits as the backend
+  var REQUEST_TIMEOUT_MS = 30000;
+
+  // The two-line message shown when somebody else changed the item first
+  var STALE_1 = 'This item has been updated by someone else, and a newer version exists.';
+  var STALE_EDIT_2 = 'Please copy or save your text elsewhere before refreshing.';
+  var STALE_BTN_2 = 'Please refresh the page to load the latest version.';
+
+  // ==============================================================
+  // SECTION 2: PAGE STATE (what the page currently remembers)
+  // ==============================================================
+  var state = {
+    token: '',            // login token (the backend checks it on every request)
+    expiresAt: '',        // when the login ends (text from the backend)
+    tab: 'A',             // tab currently shown
+    items: [],            // items of the tab currently shown
+    createdToday: 0,
+    dailyLimit: 30,
+    editing: null,        // null = adding a new item; {id, version} = editing an existing one
+    busy: false,          // true while waiting for the backend (blocks double clicks)
+    cats: {},             // categories seen so far (for suggestions)
+    catsLoaded: false,    // have we quietly fetched the other two tabs yet?
+    modes: loadModes()    // sort mode per tab, remembered on this device
+  };
+
+  function q(id) { return document.getElementById(id); }
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+  // Make any text safe to place inside HTML (so typed text can never act as code)
+  function esc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  // ==============================================================
+  // SECTION 3: DATES (always Singapore time, on any device)
+  // ==============================================================
+  function sgParts(d) {
+    var f = new Intl.DateTimeFormat('en-GB', {
+      timeZone: TZ, year: 'numeric', month: 'numeric', day: 'numeric',
+      hour: 'numeric', minute: 'numeric', hourCycle: 'h23'
+    }).formatToParts(d);
+    var o = {};
+    f.forEach(function (p) { o[p.type] = p.value; });
+    return { y: +o.year, m: +o.month, d: +o.day, h: (+o.hour) % 24, mi: +o.minute };
+  }
+  function todaySg() {                                          // today's date in Singapore as yyyy-mm-dd
+    var p = sgParts(new Date());
+    return p.y + '-' + pad(p.m) + '-' + pad(p.d);
+  }
+  function dayNum(s) {                                          // yyyy-mm-dd -> a whole number of days
+    var p = s.split('-');
+    return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000);
+  }
+  function diffDays(s) { return dayNum(s) - dayNum(todaySg()); }   // negative = in the past
+  function fDL(s) {                                             // 2026-12-14 -> "Mon 14 Dec 2026"
+    var p = s.split('-');
+    var dow = DOW[new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay()];
+    return dow + ' ' + (+p[2]) + ' ' + MON[+p[1] - 1] + ' ' + p[0];
+  }
+  function fT(iso) {                                            // timestamp -> "14 Dec 2026, 4:05 pm"
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var p = sgParts(d);
+    return p.d + ' ' + MON[p.m - 1] + ' ' + p.y + ', ' + ((p.h % 12) || 12) + ':' + pad(p.mi) + ' ' + (p.h >= 12 ? 'pm' : 'am');
+  }
+
+  // ==============================================================
+  // SECTION 4: STORAGE ON THIS DEVICE (login token and sort choices only)
+  // No item text is ever stored on the device.
+  // ==============================================================
+  function loadModes() {
+    var m = { A: 'cat', C: 'cat', D: 'upd' };                   // defaults we agreed
+    try {
+      var s = JSON.parse(localStorage.getItem('todo.sort') || '{}');
+      ['A', 'C', 'D'].forEach(function (k) {
+        if (['cat', 'pri', 'dl', 'upd'].indexOf(s[k]) !== -1) m[k] = s[k];
+      });
+    } catch (e) { /* storage blocked: just use the defaults */ }
+    return m;
+  }
+  function saveModes() {
+    try { localStorage.setItem('todo.sort', JSON.stringify(state.modes)); } catch (e) { /* ignore */ }
+  }
+  function clearLogin() {
+    try { localStorage.removeItem('todo.token'); localStorage.removeItem('todo.exp'); } catch (e) { /* ignore */ }
+    try { sessionStorage.removeItem('todo.token'); sessionStorage.removeItem('todo.exp'); } catch (e) { /* ignore */ }
+  }
+  // "Keep me logged in" ticked -> stored on the device (survives closing the browser).
+  // Unticked -> stored only for this browser session (gone when the browser closes).
+  function saveLogin(token, exp, keep) {
+    clearLogin();
+    try {
+      var s = keep ? localStorage : sessionStorage;
+      s.setItem('todo.token', token);
+      s.setItem('todo.exp', exp);
+    } catch (e) { /* ignore: the login then lasts until the page is closed */ }
+  }
+  function readLogin() {
+    var stores = [];
+    try { stores.push(localStorage); } catch (e) { /* ignore */ }
+    try { stores.push(sessionStorage); } catch (e) { /* ignore */ }
+    for (var i = 0; i < stores.length; i++) {
+      try {
+        var t = stores[i].getItem('todo.token'), x = stores[i].getItem('todo.exp');
+        if (t && x) return { token: t, exp: x };
+      } catch (e) { /* ignore */ }
+    }
+    return null;
+  }
+
+  // ==============================================================
+  // SECTION 5: TALKING TO THE BACKEND
+  // ==============================================================
+  // Sends one request. Sent as plain text so the browser needs no extra permission check.
+  function api(payload) {
+    if (WEB_APP_URL.indexOf('https://script.google.com/') !== 0) {
+      return Promise.resolve({ ok: false, code: 'NET', error: 'The backend address has not been set in the page yet.' });
+    }
+    var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, REQUEST_TIMEOUT_MS) : null;
+    var netErr = { ok: false, code: 'NET', error: 'Could not reach the server. Please check your connection and try again.' };
+    return fetch(WEB_APP_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+      signal: ctl ? ctl.signal : undefined
+    }).then(function (r) { return r.text(); })
+      .then(function (t) {
+        if (timer) clearTimeout(timer);
+        try { return JSON.parse(t); } catch (e) { return netErr; }
+      }, function () {
+        if (timer) clearTimeout(timer);
+        return netErr;
+      });
+  }
+
+  // Sends a request that needs a login. Resolves to the reply, or to null
+  // when the login had expired (in that case the login box is already showing).
+  function call(payload, kind) {
+    payload.token = state.token;
+    return api(payload).then(function (d) {
+      if (d && d.ok === false && d.code === 'AUTH') { expired(kind); return null; }
+      return d;
+    });
+  }
+
+  // Runs one action at a time. While it runs, other clicks are ignored,
+  // which stops accidental double-saves.
+  function run(promiseFn) {
+    if (state.busy) return Promise.resolve(null);
+    state.busy = true;
+    q('saveBtn').disabled = true;
+    return promiseFn().then(function (v) { done(); return v; }, function (e) { done(); throw e; });
+  }
+  function done() { state.busy = false; q('saveBtn').disabled = false; }
+
+  // ==============================================================
+  // SECTION 6: SHOWING MESSAGES
+  // ==============================================================
+  function setMsg(t, isErr) { var m = q('msg'); m.textContent = t || ''; m.className = isErr ? 'err' : 'mut'; }
+  function showBanner(id, l1, l2) {                   // two-line banner; text is set as plain text
+    var b = q(id);
+    b.textContent = '';
+    var s = document.createElement('strong'); s.textContent = l1; b.appendChild(s);
+    if (l2) { b.appendChild(document.createElement('br')); b.appendChild(document.createTextNode(l2)); }
+    b.classList.remove('hid');
+  }
+  function hideBanner(id) { q(id).classList.add('hid'); }
+
+  // ==============================================================
+  // SECTION 7: SORTING (the rules we agreed)
+  // ==============================================================
+  function cs(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
+  // Category groups: 0 = starts with a digit or symbol, 1 = letters A-Z, 2 = "Undefined" (always last)
+  function cg(c) {
+    if (c.toLowerCase() === 'undefined') return 2;
+    return /^\p{L}/u.test(c) ? 1 : 0;
+  }
+  function cc(a, b) { return (cg(a.category) - cg(b.category)) || cs(a.category.toLowerCase(), b.category.toLowerCase()); }
+  function pr(i) { var n = PRI.indexOf(i.priority); return n === -1 ? 99 : n; }
+  function dk(i) { return i.deadline || '9999-99-99'; }          // no deadline sorts last
+  function sorter(mode) {
+    if (mode === 'cat') return function (a, b) { return cc(a, b) || (pr(a) - pr(b)) || cs(dk(a), dk(b)) || cs(a.created, b.created); };
+    if (mode === 'pri') return function (a, b) { return (pr(a) - pr(b)) || cc(a, b) || cs(dk(a), dk(b)) || cs(a.created, b.created); };
+    if (mode === 'dl')  return function (a, b) { return cs(dk(a), dk(b)) || cc(a, b) || (pr(a) - pr(b)) || cs(a.created, b.created); };
+    return function (a, b) { return cs(b.updated, a.updated) || cs(a.created, b.created); };   // last changed: newest first
+  }
+  function groupKey(i, mode) {
+    if (mode === 'cat') return i.category.toLowerCase();
+    if (mode === 'pri') return i.priority;
+    if (mode === 'dl') return i.deadline || 'none';
+    return 'all';
+  }
+  function groupLabel(i, mode, tab) {
+    if (mode === 'cat') return i.category;
+    if (mode === 'pri') return 'Priority: ' + i.priority;
+    if (mode === 'dl') {
+      if (!i.deadline) return 'No deadline';
+      var d = diffDays(i.deadline), t = fDL(i.deadline);
+      if (tab === 'A' && d < 0) return 'Overdue: ' + t;
+      if (tab === 'A' && d === 0) return 'Today: ' + t;
+      return t;
+    }
+    return '';
+  }
+
+  // ==============================================================
+  // SECTION 8: COLOURS (Active items with a deadline only)
+  // ==============================================================
+  function dueState(it, tab) {
+    if (tab !== 'A' || !it.deadline) return '';
+    var d = diffDays(it.deadline);
+    if (d < 0) return 'over';
+    if (d === 0) return 'today';
+    if (d <= 3) return 'soon';
+    return '';
+  }
+  function deadlineHtml(it, tab) {
+    if (!it.deadline) return '-';
+    var s = dueState(it, tab), l = '';
+    if (s) {
+      var d = diffDays(it.deadline);
+      l = s === 'over' ? 'Overdue by ' + (-d) + (d === -1 ? ' day' : ' days')
+        : s === 'today' ? 'Due today'
+        : 'Due in ' + d + (d === 1 ? ' day' : ' days');
+    }
+    return esc(fDL(it.deadline)) + (l ? '<div class="lbl">' + l + '</div>' : '');
+  }
+
+  // ==============================================================
+  // SECTION 9: DRAWING THE LIST
+  // ==============================================================
+  function btn(action, id, text, cls) {
+    return '<button type="button" class="btn sm ' + cls + '" data-a="' + action + '" data-id="' + esc(id) + '">' + text + '</button>';
+  }
+  function actionButtons(it) {
+    if (it.status === 'Active') return btn('toC', it.id, 'Completed', 'ok') + btn('toD', it.id, 'Delete', 'bad');
+    if (it.status === 'Completed') return btn('toA', it.id, 'Re-activate', '') + btn('toD', it.id, 'Delete', 'bad');
+    return btn('toR', it.id, 'Restore', '');
+  }
+  function titleHtml(it) {                            // deleted items cannot be edited, so no link
+    if (it.status === 'Deleted') return '<strong>' + esc(it.title) + '</strong>';
+    return '<button type="button" class="lnk" data-a="edit" data-id="' + esc(it.id) + '">' + esc(it.title) + '</button>';
+  }
+  function tagHtml(p) { return '<span class="tag p-' + esc(p) + '">' + esc(p) + '</span>'; }
+
+  function render() {
+    var tab = state.tab, mode = state.modes[tab], showC = tab !== 'A';
+
+    ['A', 'C', 'D'].forEach(function (k) { q('t' + k).className = 'btn' + (tab === k ? ' on' : ''); });
+    q('sort').value = mode;
+    q('today').textContent = 'Created today: ' + state.createdToday + ' / ' + state.dailyLimit;
+    renderCats();
+
+    var list = state.items.slice().sort(sorter(mode));
+    if (!list.length) {
+      q('list').innerHTML = '<div class="panel mut">No items in this tab.</div>';
+      return;
+    }
+    var th = ['Category', 'Title', 'Task', 'Priority', 'Pending', 'Deadline', 'Outcome', 'Created', 'Last updated'];
+    if (showC) th.push('Completed on');
+    th.push('Actions');
+
+    var last = null, rows = '', cards = '';
+    list.forEach(function (it) {
+      var k = groupKey(it, mode);
+      if (mode !== 'upd' && k !== last) {             // a heading each time the group changes
+        last = k;
+        var g = esc(groupLabel(it, mode, tab));
+        rows += '<tr class="gh"><td colspan="' + th.length + '">' + g + '</td></tr>';
+        cards += '<div class="gh2">' + g + '</div>';
+      }
+      var s = dueState(it, tab);
+      rows += '<tr class="r-' + s + '"><td>' + esc(it.category) + '</td><td>' + titleHtml(it) + '</td>' +
+        '<td class="pre">' + esc(it.task) + '</td><td>' + tagHtml(it.priority) + '</td><td>' + esc(it.pending) + '</td>' +
+        '<td>' + deadlineHtml(it, tab) + '</td><td class="pre">' + esc(it.outcome) + '</td>' +
+        '<td>' + esc(fT(it.created)) + '</td><td>' + esc(fT(it.updated)) + '</td>' +
+        (showC ? '<td>' + esc(fT(it.completed)) + '</td>' : '') +
+        '<td>' + actionButtons(it) + '</td></tr>';
+      cards += '<div class="card r-' + s + '"><div class="ln">' + titleHtml(it) + ' ' + tagHtml(it.priority) + '</div>' +
+        '<div class="ln mut">' + esc(it.category) + (it.pending ? ' | Pending on: ' + esc(it.pending) : '') + '</div>' +
+        (it.task ? '<div class="ln">' + esc(it.task) + '</div>' : '') +
+        '<div class="ln">Deadline: ' + deadlineHtml(it, tab) + '</div>' +
+        (it.outcome ? '<div class="ln">Outcome: ' + esc(it.outcome) + '</div>' : '') +
+        '<div class="ln mut">Created ' + esc(fT(it.created)) + '<br>Updated ' + esc(fT(it.updated)) +
+        (showC && it.completed ? '<br>Completed ' + esc(fT(it.completed)) : '') + '</div>' +
+        '<div>' + actionButtons(it) + '</div></div>';
+    });
+    q('list').innerHTML = '<div class="tw"><table class="t"><thead><tr>' +
+      th.map(function (x) { return '<th>' + x + '</th>'; }).join('') +
+      '</tr></thead><tbody>' + rows + '</tbody></table></div><div class="cards">' + cards + '</div>';
+  }
+
+  // Category suggestions come from every category the page has seen
+  function collectCats(items) {
+    items.forEach(function (i) {
+      var k = i.category.toLowerCase();
+      if (k !== 'undefined' && !state.cats[k]) state.cats[k] = i.category;
+    });
+  }
+  function renderCats() {
+    var names = Object.keys(state.cats).map(function (k) { return state.cats[k]; }).sort(function (a, b) { return cs(a.toLowerCase(), b.toLowerCase()); });
+    q('cats').innerHTML = names.map(function (n) { return '<option value="' + esc(n) + '"></option>'; }).join('');
+  }
+
+  // ==============================================================
+  // SECTION 10: LOADING DATA (only on tab change, Refresh, and first open)
+  // ==============================================================
+  function loadTab(tab, doneMsg, kind) {
+    setMsg('Loading...');
+    return run(function () { return call({ action: 'list', status: NAMES[tab] }, kind || 'load'); }).then(function (d) {
+      if (d === null) { if (!state.busy) setMsg(''); return; }
+      if (!d.ok) { setMsg(d.error, true); return; }
+      state.tab = tab;
+      state.items = d.items;
+      state.createdToday = d.createdToday;
+      state.dailyLimit = d.dailyLimit;
+      collectCats(d.items);
+      closeForm();                                    // the form closes only after a successful reload
+      hideBanner('banner');
+      render();
+      setMsg(doneMsg || 'Data loaded.');
+      loadOtherTabsQuietly();
+    });
+  }
+  // Once per login: fetch the other two tabs in the background, only to learn their categories
+  function loadOtherTabsQuietly() {
+    if (state.catsLoaded) return;
+    state.catsLoaded = true;
+    ['A', 'C', 'D'].forEach(function (k) {
+      if (k === state.tab) return;
+      api({ action: 'list', status: NAMES[k], token: state.token }).then(function (d) {
+        if (d && d.ok) { collectCats(d.items); renderCats(); }
+      });
+    });
+  }
+
+  // ==============================================================
+  // SECTION 11: THE ADD / EDIT FORM
+  // ==============================================================
+  function updateCount(id) {
+    var el = q(id), c = q('c' + id.slice(1)), n = el.value.length, m = MAXS[id];
+    c.textContent = n + ' / ' + m;
+    c.className = 'cnt' + (n >= m * 0.9 ? ' near' : '');
+  }
+  function updateAllCounts() { Object.keys(MAXS).forEach(updateCount); }
+
+  function openForm(id) {
+    var it = null;
+    if (id) { it = state.items.filter(function (i) { return i.id === id; })[0] || null; if (!it) return; }
+    state.editing = it ? { id: it.id, version: it.version } : null;
+    q('formTitle').textContent = it ? 'Edit item ' + it.id : 'Add item';
+    hideBanner('formBanner');
+    q('fCat').value = it ? (it.category === 'Undefined' ? '' : it.category) : '';
+    q('fTitle').value = it ? it.title : '';
+    q('fTask').value = it ? it.task : '';
+    q('fPri').value = it ? it.priority : 'NA';
+    q('fPend').value = it ? it.pending : '';
+    q('fDl').value = it ? it.deadline : '';
+    q('fOut').value = it ? it.outcome : '';
+    updateAllCounts();
+    q('form').classList.remove('hid');
+    q('fTitle').focus();
+  }
+  function closeForm() {
+    q('form').classList.add('hid');
+    hideBanner('formBanner');
+    state.editing = null;
+  }
+
+  function saveForm() {
+    var title = q('fTitle').value.trim();
+    if (!title) { showBanner('formBanner', 'Title is required.'); return; }
+    hideBanner('formBanner');
+    var item = {
+      category: q('fCat').value, title: title, task: q('fTask').value, priority: q('fPri').value || 'NA',
+      pending: q('fPend').value, deadline: q('fDl').value, outcome: q('fOut').value
+    };
+    var editing = state.editing;
+    var payload = editing
+      ? { action: 'update', id: editing.id, version: editing.version, item: item }
+      : { action: 'create', item: item };
+
+    setMsg('Saving...');
+    run(function () { return call(payload, 'save'); }).then(function (d) {
+      if (d === null) { setMsg(''); return; }                         // login expired: the box is showing, the form stays
+      if (!d.ok) {
+        setMsg('');
+        if (d.code === 'CONFLICT') showBanner('formBanner', STALE_1, STALE_EDIT_2);   // the form keeps your text
+        else if (d.code === 'NET') showBanner('formBanner', d.error, 'Your changes may not have been saved. Please check before trying again.');
+        else showBanner('formBanner', d.error);
         return;
       }
-      out.textContent = 'Sending...';
-      fetch(WEB_APP_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      })
-        .then(function (res) { return res.text(); })
-        .then(function (text) {
-          var data;
-          try { data = JSON.parse(text); }
-          catch (e) { out.textContent = 'The reply was not in the expected format:\n' + text.slice(0, 500); return; }
-          if (data.token) {                       // remember the token, but do not show all of it
-            token = data.token;
-            data.token = data.token.slice(0, 6) + '... (hidden)';
-          }
-          // textContent shows everything as plain text, never as HTML
-          out.textContent = JSON.stringify(data, null, 2);
-        })
-        .catch(function (err) {
-          out.textContent = 'The browser could not reach the backend.\n' + err;
-        });
-    }
+      if (editing) {
+        state.items = state.items.map(function (i) { return i.id === d.item.id ? d.item : i; });
+        collectCats([d.item]);
+        closeForm();
+        render();
+        setMsg(d.unchanged ? 'No changes to save.' : 'Changes saved.');
+      } else {
+        closeForm();
+        loadTab('A', 'Item created in Active.');                      // reload so the list and the daily count are fresh
+      }
+    });
+  }
 
-    document.getElementById('btnLogin').addEventListener('click', function () {
-      send({ action: 'login', password: document.getElementById('pw').value, keep: document.getElementById('keep').checked });
+  // ==============================================================
+  // SECTION 12: THE BUTTONS ON EACH ITEM
+  // ==============================================================
+  var OPS = { toC: 'complete', toA: 'reactivate', toD: 'delete', toR: 'restore' };
+  function moveItem(id, action) {
+    var it = state.items.filter(function (i) { return i.id === id; })[0];
+    if (!it) return;
+    hideBanner('banner');
+    run(function () { return call({ action: 'move', id: id, version: it.version, op: OPS[action] }, 'btn'); }).then(function (d) {
+      if (d === null) return;
+      if (!d.ok) {
+        if (d.code === 'CONFLICT') showBanner('banner', STALE_1, STALE_BTN_2);
+        else showBanner('banner', d.error);
+        return;
+      }
+      state.items = state.items.filter(function (i) { return i.id !== id; });   // it now lives in another tab
+      render();
+      setMsg('Moved to ' + d.item.status + '.');
     });
-    document.getElementById('btnList').addEventListener('click', function () {
-      send({ action: 'list', token: token, status: 'Active' });
+  }
+
+  // ==============================================================
+  // SECTION 13: LOGIN, LOGOUT AND EXPIRY
+  // ==============================================================
+  function showLoginScreen(note) {
+    state.token = ''; state.items = []; state.catsLoaded = false; state.cats = {};
+    q('main').classList.add('hid');
+    q('ovl').classList.add('hid');
+    closeForm();
+    q('login').classList.remove('hid');
+    q('pw').value = ''; q('loginErr').textContent = '';
+    if (note) showBanner('loginNote', note); else hideBanner('loginNote');
+    q('pw').focus();
+  }
+  function showMainScreen() {
+    q('login').classList.add('hid');
+    q('main').classList.remove('hid');
+    q('sess').textContent = state.expiresAt ? 'Login ends: ' + fT(state.expiresAt) : '';
+  }
+
+  // The login ran out. A box appears OVER the page, so an open form keeps its text.
+  function expired(kind) {
+    if (kind === 'boot') { clearLogin(); showLoginScreen('Your login has expired. Please log in again.'); return; }
+    var msg = (kind === 'save') ? 'Your login has expired. Your changes have not been saved. Please do not refresh before saving.'
+            : (kind === 'btn') ? 'Your login has expired. The action was not performed. Please log in again.'
+            : 'Your login has expired. Please log in again.';
+    q('ovlMsg').textContent = msg;
+    q('ovlErr').textContent = '';
+    q('pw2').value = '';
+    q('keep2').checked = false;
+    q('ovl').classList.remove('hid');
+    q('pw2').focus();
+  }
+
+  function doLogin(pwEl, keepEl, errEl, btnEl, onOk) {
+    var pw = pwEl.value;
+    if (!pw) { errEl.textContent = 'Please enter the password.'; return; }
+    errEl.textContent = '';
+    btnEl.disabled = true;
+    api({ action: 'login', password: pw, keep: keepEl.checked }).then(function (d) {
+      btnEl.disabled = false;
+      pwEl.value = '';                                  // never leave the password sitting in the box
+      if (!d || !d.ok) { errEl.textContent = (d && d.error) || 'Login failed.'; return; }
+      state.token = d.token; state.expiresAt = d.expiresAt;
+      saveLogin(d.token, d.expiresAt, d.keep === true);
+      onOk();
     });
-    document.getElementById('btnOut').addEventListener('click', function () {
-      send({ action: 'logout', token: token });
-      token = '';
+  }
+
+  function doLogout() {
+    var t = state.token;
+    clearLogin();
+    showLoginScreen('');
+    if (t) api({ action: 'logout', token: t });          // also cancels the login on the backend
+  }
+
+  // ==============================================================
+  // SECTION 14: CLICKS, TYPING AND START-UP
+  // ==============================================================
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('[data-a]') : null;
+    if (!el) return;
+    var a = el.getAttribute('data-a'), id = el.getAttribute('data-id');
+    if (a === 'logout') { doLogout(); return; }          // always allowed
+    if (state.busy) return;                               // ignore clicks while something is in progress
+    if (a === 'tab') loadTab(el.getAttribute('data-tab'));
+    else if (a === 'refresh') loadTab(state.tab);
+    else if (a === 'add') openForm(null);
+    else if (a === 'edit') openForm(id);
+    else if (a === 'save') saveForm();
+    else if (a === 'cancel') { closeForm(); setMsg(''); }
+    else if (OPS[a]) moveItem(id, a);
+  });
+
+  document.addEventListener('input', function (e) {
+    if (e.target && MAXS[e.target.id]) updateCount(e.target.id);
+  });
+
+  q('sort').addEventListener('change', function () {
+    state.modes[state.tab] = q('sort').value;
+    saveModes();
+    render();
+  });
+
+  q('login').addEventListener('submit', function (e) {
+    e.preventDefault();
+    doLogin(q('pw'), q('keep'), q('loginErr'), q('loginBtn'), function () {
+      hideBanner('loginNote');
+      showMainScreen();
+      loadTab('A');
     });
-  </script>
+  });
+
+  q('ovlForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    doLogin(q('pw2'), q('keep2'), q('ovlErr'), q('ovlBtn'), function () {
+      q('ovl').classList.add('hid');
+      q('sess').textContent = 'Login ends: ' + fT(state.expiresAt);
+      state.catsLoaded = false;
+      setMsg('Logged in again. Please repeat your last action.');
+    });
+  });
+
+  // The little checklist icon next to the heading
+  q('logo').innerHTML = '<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2563eb"></rect>' +
+    '<g fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M6.5 10l2 2 3.5-4"></path><path d="M6.5 17.5l2 2 3.5-4"></path><path d="M6.5 25l2 2 3.5-4"></path>' +
+    '<path d="M16 10h10M16 17.5h10M16 25h10"></path></g></svg>';
+
+  // Start-up: if a saved login is still valid, go straight in; otherwise show the login screen
+  (function start() {
+    var saved = readLogin();
+    if (saved && !isNaN(Date.parse(saved.exp)) && Date.parse(saved.exp) > Date.now()) {
+      state.token = saved.token; state.expiresAt = saved.exp;
+      showMainScreen();
+      loadTab('A', '', 'boot');
+    } else {
+      clearLogin();
+      showLoginScreen('');
+    }
+  })();
+})();
+</script>
 </body>
 </html>
